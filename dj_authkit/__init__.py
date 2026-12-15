@@ -3,7 +3,7 @@
 __version_info__ = {
     "major": 1,
     "minor": 2,
-    "micro": 0,
+    "micro": 1,
     "releaselevel": "rc",
     "serial": 1,
 }
@@ -53,4 +53,5 @@ INSTALLED_APPS = [*DJ_APPS, *DJ_AUTHKIT_APPS]
 
 DJ_AUTHKIT_AUTH_USER_MODEL = "accounts.User"
 
+# Consumers override via their own settings.py under the same name.
 DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS = 24

@@ -36,9 +36,12 @@ class AccountInvitationService:
     accept_url_name: str = "dj_authkit:account_invitations:accept_invitation"
 
     @staticmethod
-    def create_invitation(*, email: str, role, invited_by=None, expiry_hours: int = 24):
+    def create_invitation(
+        *, email: str, role, invited_by=None, expiry_hours: Optional[int] = None
+    ):
         """
         Delegates to AccountInvitation.create_invitation()
+        expiry_hours=None -> taken from DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS setting (default 24).
         """
         return AccountInvitation.create_invitation(
             email=email,

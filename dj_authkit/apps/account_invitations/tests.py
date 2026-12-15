@@ -1,6 +1,7 @@
 from datetime import timedelta
 
-from django.test import TestCase
+from django.contrib.auth.models import Group
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from dj_authkit.apps.account_invitations.models import AccountInvitation
@@ -127,3 +128,54 @@ class CleanupInvitationsTests(TestCase):
 
         self.assertEqual(first, 1)
         self.assertEqual(second, 0)
+
+
+class InvitationExpiryTests(TestCase):
+    def setUp(self):
+        self.role = Group.objects.create(name="test-role")
+
+    def _assert_delta_hours(self, invitation, hours):
+        delta = invitation.expires_at - invitation.created_at
+        self.assertGreaterEqual(delta, timedelta(hours=hours, minutes=-1))
+        self.assertLessEqual(delta, timedelta(hours=hours, minutes=1))
+
+    @override_settings(DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS=48)
+    def test_service_honours_setting(self):
+        invitation = AccountInvitationService.create_invitation(
+            email="service-setting@example.com", role=self.role
+        )
+        self._assert_delta_hours(invitation, 48)
+
+    @override_settings(DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS=48)
+    def test_model_honours_setting(self):
+        invitation = AccountInvitation.create_invitation(
+            email="model-setting@example.com", role=self.role
+        )
+        self._assert_delta_hours(invitation, 48)
+
+    @override_settings(DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS=48)
+    def test_service_explicit_expiry_wins_over_setting(self):
+        invitation = AccountInvitationService.create_invitation(
+            email="service-explicit@example.com", role=self.role, expiry_hours=1
+        )
+        self._assert_delta_hours(invitation, 1)
+
+    @override_settings(DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS=48)
+    def test_model_explicit_expiry_wins_over_setting(self):
+        invitation = AccountInvitation.create_invitation(
+            email="model-explicit@example.com", role=self.role, expiry_hours=1
+        )
+        self._assert_delta_hours(invitation, 1)
+
+    def test_default_expiry_is_24_hours(self):
+        invitation = AccountInvitationService.create_invitation(
+            email="default-expiry@example.com", role=self.role
+        )
+        self._assert_delta_hours(invitation, 24)
+
+    @override_settings(DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS="48")
+    def test_string_setting_tolerated(self):
+        invitation = AccountInvitationService.create_invitation(
+            email="string-setting@example.com", role=self.role
+        )
+        self._assert_delta_hours(invitation, 48)

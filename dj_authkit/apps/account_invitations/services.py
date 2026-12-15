@@ -109,11 +109,11 @@ class AccountInvitationService:
         to_delete = AccountInvitation.objects.filter(
             status=AccountInvitation.Status.EXPIRED
         )
-        logger.info(
-            f"expired_invitations to_delete count is {to_delete.count()} . Deleting ..."
-        )
+        logger.info(f"expired_invitations to_delete count is {to_delete.count()}...")
 
-        to_delete.delete()
+        if to_delete.exists():
+            logger.info(f"Deleting {to_delete.count()} expired invitations...")
+            to_delete.delete()
 
         return True
 

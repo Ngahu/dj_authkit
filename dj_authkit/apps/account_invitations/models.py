@@ -1,6 +1,6 @@
 import uuid
 from datetime import timedelta
-from typing import Union
+from typing import Optional, Union
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -14,9 +14,9 @@ from .tokens import generate_invitation_token
 
 User = get_user_model()
 
-INVITE_EXPIRY_HOURS = getattr(
-    settings, "DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS", 24
-)
+def get_invitation_expiry_hours() -> int:
+    """Expiry (hours) for new invitations, from Django settings; default 24."""
+    return int(getattr(settings, "DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS", 24))
 
 
 class AccountInvitation(models.Model):
@@ -89,8 +89,10 @@ class AccountInvitation(models.Model):
         email: str,
         role: Group,
         invited_by: Union[User, None] = None,
-        expiry_hours: int = INVITE_EXPIRY_HOURS,
+        expiry_hours: Optional[int] = None,
     ):
+        if expiry_hours is None:
+            expiry_hours = get_invitation_expiry_hours()
         with transaction.atomic():
             # Deactivate existing pending / valid invitations
             cls.expire_active_invitations(email=email)

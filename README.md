@@ -84,3 +84,13 @@ from dj_authkit import DJ_AUTHKIT_AUTH_USER_MODEL
 
 AUTH_USER_MODEL=DJ_AUTHKIT_AUTH_USER_MODEL
 ```
+
+#### Account invitation expiry
+
+Invitation links expire after a configurable number of hours (default: 24). Set in your `settings.py`:
+
+```python
+DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS = 48  # hours
+```
+
+This applies only to invitations created after the change; existing invitations keep their original `expires_at`. An explicit `expiry_hours=` argument to `create_invitation()` overrides the setting.

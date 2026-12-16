@@ -36,9 +36,12 @@ class AccountInvitationService:
     accept_url_name: str = "dj_authkit:account_invitations:accept_invitation"
 
     @staticmethod
-    def create_invitation(*, email: str, role, invited_by=None, expiry_hours: int = 24):
+    def create_invitation(
+        *, email: str, role, invited_by=None, expiry_hours: Optional[int] = None
+    ):
         """
         Delegates to AccountInvitation.create_invitation()
+        expiry_hours=None -> taken from DJ_AUTHKIT_ACCOUNT_INVITATION_EXPIRY_HOURS setting (default 24).
         """
         return AccountInvitation.create_invitation(
             email=email,
@@ -84,10 +87,7 @@ class AccountInvitationService:
 
     @staticmethod
     def cleanup_expired_invitations() -> int:
-        """
-        Marks all expired pending invitations as EXPIRED and deletes EXPIRED invitations.
-        Returns number updated.
-        """
+        """Marks all expired pending invitations as EXPIRED. Returns number updated."""
         now = timezone.now()
 
         qs = AccountInvitation.objects.filter(
@@ -96,26 +96,23 @@ class AccountInvitationService:
         )
         count = qs.update(status=AccountInvitation.Status.EXPIRED)
 
-        logger.info(f"expired_invitations count is {count}")
+        logger.info("cleanup_expired_invitations.updated", updated_count=count)
 
-        return True
+        return count
 
     @staticmethod
     def cleanup_invitations() -> int:
         """
         Deletes EXPIRED invitations.
+        Returns number deleted.
         """
-
-        to_delete = AccountInvitation.objects.filter(
+        deleted_count, _ = AccountInvitation.objects.filter(
             status=AccountInvitation.Status.EXPIRED
-        )
-        logger.info(
-            f"expired_invitations to_delete count is {to_delete.count()} . Deleting ..."
-        )
+        ).delete()
 
-        to_delete.delete()
+        logger.info("cleanup_invitations.deleted", deleted_count=deleted_count)
 
-        return True
+        return deleted_count
 
     def send_invitation_email(
         self, *, invitation: AccountInvitation, invitation_link: str

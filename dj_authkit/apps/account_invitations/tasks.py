@@ -18,7 +18,8 @@ def cleanup_expired_invitations(self):
         AccountInvitationService.cleanup_expired_invitations()
 
     except Exception as er:
-        logger.warning("cleanup_expired_invitations.error", error=er)
+        logger.exception("cleanup_expired_invitations.error", error=er)
+        raise
 
 
 @shared_task(
@@ -38,7 +39,8 @@ def send_invitation_notification(self, invitation_id: str, invitation_link: str)
             )
 
     except Exception as er:
-        logger.warning("send_invitation_notification.error", error=er)
+        logger.exception("send_invitation_notification.error", error=er)
+        raise
 
 
 @shared_task(
@@ -47,8 +49,9 @@ def send_invitation_notification(self, invitation_id: str, invitation_link: str)
 )
 def cleanup_invitations(self):
     try:
-        logger.info("Starting cleanup_invitations task...")
+        logger.info("cleanup_invitations.started")
         AccountInvitationService.cleanup_invitations()
 
     except Exception as er:
-        logger.warning("cleanup_invitations.error", error=er)
+        logger.exception("cleanup_invitations.error", error=er)
+        raise
